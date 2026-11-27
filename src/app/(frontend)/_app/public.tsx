@@ -222,8 +222,14 @@ export function HomeScreen() {
             <div className="home-info-cards">
               {waves.map((x) => (
                 <div key={x.id} className="glass-card">
-                  <span className="glass-badge">{x.name}</span>
+                  <div className="glass-card-header">
+                    <span className="glass-badge">{x.name}</span>
+                    {x.status === 'Aktif' && (
+                      <span className="glass-card-status">● Sedang Dibuka</span>
+                    )}
+                  </div>
                   <h3>Periode Pendaftaran</h3>
+                  <hr />
                   <strong>{fmtRange(x.open, x.close)}</strong>
                   <p>
                     Ditutup otomatis saat kuota kategori terpenuhi atau periode berakhir, tanpa
@@ -232,6 +238,9 @@ export function HomeScreen() {
                 </div>
               ))}
               <div className="glass-card">
+                <div className="glass-card-header">
+                  <span className="glass-badge">Biaya Kuliah &amp; Asrama</span>
+                </div>
                 <h3>Biaya Tinggal</h3>
                 <hr />
                 <strong>
