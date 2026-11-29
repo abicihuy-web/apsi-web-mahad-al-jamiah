@@ -80,7 +80,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <Navbar />
       {children}
       <footer>
-        <strong>Ma'had Al-Jami'ah UIN Sunan Ampel Surabaya</strong>
+        <strong>Ma&apos;had Al-Jami&apos;ah UIN Sunan Ampel Surabaya</strong>
+        <span>Jl. Ahmad Yani No. 117, Surabaya &copy; {new Date().getFullYear()}</span>
         <span>Sistem Informasi Pendaftaran dan Penilaian Mahasantri</span>
       </footer>
       <RequirementsModal />
