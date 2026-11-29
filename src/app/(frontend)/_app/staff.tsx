@@ -386,6 +386,7 @@ export function ActivitiesScreen() {
   const loading = useLoading()
   const [view, setView] = useState<'list' | 'week'>('list')
   const [q, setQ] = useState('')
+  const [search, setSearch] = useState('')
   const [type, setType] = useState('')
   const [st, setSt] = useState('')
   const [modal, setModal] = useState<null | {
@@ -787,27 +788,50 @@ export function ActivitiesScreen() {
                   {santri.length === 0 ? (
                     <p className="muted-p">Belum ada mahasantri aktif (muncul setelah check-in).</p>
                   ) : (
-                    <div className="pick-list">
-                      {santri.map((s) => (
-                        <label key={s.id} className="check">
-                          <input
-                            type="checkbox"
-                            checked={v.participants.includes(s.id)}
-                            onChange={(x) =>
-                              set(
-                                'participants',
-                                x.target.checked
-                                  ? [...v.participants, s.id]
-                                  : v.participants.filter((i) => i !== s.id),
-                              )
-                            }
-                          />
-                          <span>
-                            {s.name} <small className="muted-s">({catOf(s)})</small>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
+                    <>
+                      <div style={{ marginBottom: 10 }}>
+                        <input
+                          type="text"
+                          placeholder="Cari nama atau NIM mahasantri..."
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '8px 12px',
+                            borderRadius: 8,
+                            border: '1px solid #d0dcd5',
+                            fontSize: '0.9rem',
+                            outline: 'none',
+                          }}
+                        />
+                      </div>
+                      <div className="pick-list">
+                        {santri
+                          .filter((s) =>
+                            s.name.toLowerCase().includes(search.toLowerCase()) ||
+                            (s.nim && s.nim.toLowerCase().includes(search.toLowerCase()))
+                          )
+                          .map((s) => (
+                            <label key={s.id} className="check">
+                              <input
+                                type="checkbox"
+                                checked={v.participants.includes(s.id)}
+                                onChange={(x) =>
+                                  set(
+                                    'participants',
+                                    x.target.checked
+                                      ? [...v.participants, s.id]
+                                      : v.participants.filter((i) => i !== s.id),
+                                  )
+                                }
+                              />
+                              <span>
+                                {s.name} <small className="muted-s">({catOf(s)}) {s.nim ? `• NIM: ${s.nim}` : ''}</small>
+                              </span>
+                            </label>
+                          ))}
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
@@ -872,19 +896,20 @@ const attTone = (a?: Attend) =>
   a === 'Hadir' ? 'success' : a === 'Alpa' ? 'error' : a ? 'warning' : 'neutral'
 
 export function RekapScreen() {
-  const { data, session, role, route, update } = useApp()
+  const { data, session, role, route, update, go } = useApp()
   const toast = useToast()
   const loading = useLoading()
   const [tab, setTab] = useState<'act' | 'mhs'>('act')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const acts = visibleActivities(data, session).sort((a, b) => b.date.localeCompare(a.date))
   const santri = visibleSantri(data, session)
-  const [actId, setActId] = useState(
-    route.id && acts.some((a) => a.id === route.id) ? route.id : (acts[0]?.id ?? ''),
-  )
-  const [mhsId, setMhsId] = useState(santri[0]?.id ?? '')
-  const act = acts.find((a) => a.id === actId)
+
+  const act = tab === 'act' ? acts.find(a => a.id === selectedId) : null
+  const m = tab === 'mhs' ? santri.find(s => s.id === selectedId) : null
+
   const [note, setNote] = useState(act?.note ?? '')
-  useEffect(() => setNote(act?.note ?? ''), [actId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setNote(act?.note ?? ''), [act])
+
   const peserta = act
     ? (act.participants
       .map((id) => data.registrants.find((r) => r.id === id))
@@ -896,7 +921,7 @@ export function RekapScreen() {
     update((d) => ({
       ...d,
       activities: d.activities.map((a) => {
-        if (a.id !== actId) return a
+        if (a.id !== selectedId) return a
         const at = { ...a.attendance }
         if (v) at[rid] = v
         else delete at[rid]
@@ -916,7 +941,7 @@ export function RekapScreen() {
         ),
       ].join('\n'),
     )
-  const m = santri.find((s) => s.id === mhsId)
+
   const mActs = m
     ? data.activities
       .filter((a) => a.participants.includes(m.id))
@@ -958,9 +983,10 @@ export function RekapScreen() {
 
   return (
     <AdminShell
-      title="Rekap Kehadiran"
-      crumb="Rekap & Track Record"
-      showBack={!!route.from}
+      title={`Rekap ${!selectedId ? (tab === 'act' ? 'Kegiatan' : 'Mahasantri') : (act ? act.name : m ? m.name : '')}`}
+      crumb={`Rekap & Track Record ${selectedId ? ` / ${act ? act.name : m ? m.name : ''}` : ''}`}
+      showBack={!!selectedId || !!route.from}
+      onBack={selectedId ? () => setSelectedId(null) : undefined}
       actions={<RekapTabs active="rekap" />}
     >
       <div className="role-note">
@@ -969,35 +995,88 @@ export function RekapScreen() {
           ? 'Tampilan Musyrifah: hanya kegiatan dan mahasantri binaan Anda.'
           : 'Tampilan Admin: seluruh kegiatan dan mahasantri.'}
       </div>
-      <section className="content-card">
-        <div className="tabs">
-          <button className={tab === 'act' ? 'on' : ''} onClick={() => setTab('act')}>
-            Per Kegiatan
-          </button>
-          <button className={tab === 'mhs' ? 'on' : ''} onClick={() => setTab('mhs')}>
-            Per Mahasantri
-          </button>
-        </div>
-        {loading ? (
-          <TableSkeleton cols={4} />
-        ) : tab === 'act' ? (
-          acts.length === 0 ? (
-            <EmptyState icon="event" text="Belum ada kegiatan untuk direkap." />
-          ) : (
+
+      {!selectedId ? (
+        <section className="content-card">
+          <div className="tabs">
+            <button className={tab === 'act' ? 'on' : ''} onClick={() => setTab('act')}>
+              Per Kegiatan
+            </button>
+            <button className={tab === 'mhs' ? 'on' : ''} onClick={() => setTab('mhs')}>
+              Per Mahasantri
+            </button>
+          </div>
+          <div className="table-wrap">
+            {tab === 'act' ? (
+              acts.length === 0 ? (
+                <EmptyState icon="event" text="Belum ada kegiatan untuk direkap." />
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>NAMA KEGIATAN</th>
+                      <th>TANGGAL</th>
+                      <th>JENIS</th>
+                      <th>AKSI</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {acts.map((a) => (
+                      <tr key={a.id}>
+                        <td>{a.name}</td>
+                        <td>{fmtDate(a.date)}</td>
+                        <td>{a.type}</td>
+                        <td>
+                          <Button kind="secondary" icon="chart" onClick={() => setSelectedId(a.id)}>
+                            Lihat Rekap
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )
+            ) : (
+              santri.length === 0 ? (
+                <EmptyState icon="users" text="Belum ada mahasantri aktif untuk direkap." />
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>NAMA MAHASANTRI</th>
+                      <th>NIM</th>
+                      <th>KATEGORI</th>
+                      <th>AKSI</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {santri.map((s) => (
+                      <tr key={s.id}>
+                        <td>{s.name}</td>
+                        <td>{s.nim || '—'}</td>
+                        <td>{catOf(s)}</td>
+                        <td>
+                          <Button kind="secondary" icon="chart" onClick={() => setSelectedId(s.id)}>
+                            Lihat Rekap
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )
+            )}
+          </div>
+        </section>
+      ) : (
+        <section className="content-card">
+          {act ? (
             <>
               <div className="filter-bar">
-                <select
-                  className="filter-select grow"
-                  value={actId}
-                  onChange={(e) => setActId(e.target.value)}
-                  aria-label="Pilih kegiatan"
-                >
-                  {acts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} — {fmtDate(a.date)}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ flex: 1 }}>
+                  <h2 style={{ margin: 0, fontSize: '1.2rem' }}>{act.name}</h2>
+                  <small>{fmtDate(act.date)} • {act.type}</small>
+                </div>
                 <Button kind="secondary" icon="download" onClick={exportAct}>
                   Ekspor CSV
                 </Button>
@@ -1005,195 +1084,110 @@ export function RekapScreen() {
               <div className="summary-grid">
                 <StatCard label="PESERTA" value={peserta.length} icon="users" />
                 <StatCard label="HADIR" value={hadir} icon="check" />
-                <StatCard label="PERSENTASE KEHADIRAN" value={`${pct}%`} icon="chart" />
+                <StatCard label="PERSENTASE" value={`${pct}%`} icon="chart" />
               </div>
-              {peserta.length === 0 ? (
-                <EmptyState text="Kegiatan ini belum memiliki peserta." />
-              ) : (
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>NAMA</th>
-                        <th>NIM</th>
-                        <th>KATEGORI</th>
-                        <th>KEHADIRAN</th>
-                        <th>CATAT</th>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>NAMA</th>
+                      <th>KATEGORI</th>
+                      <th>KEHADIRAN</th>
+                      <th>AKSI</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {peserta.map((p) => (
+                      <tr key={p.id}>
+                        <td>{p.name}</td>
+                        <td>{catOf(p)}</td>
+                        <td>
+                          <StatusBadge tone={attTone(act.attendance[p.id])}>
+                            {act.attendance[p.id] ?? 'Belum dicatat'}
+                          </StatusBadge>
+                        </td>
+                        <td>
+                          <select
+                            className="cell-select"
+                            value={act.attendance[p.id] ?? ''}
+                            onChange={(e) => setAtt(p.id, e.target.value as Attend | '')}
+                          >
+                            <option value="">Belum dicatat</option>
+                            {ATT.map((a) => <option key={a}>{a}</option>)}
+                          </select>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {peserta.map((p) => (
-                        <tr key={p.id}>
-                          <td>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setMhsId(p.id)
-                                setTab('mhs')
-                              }}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                padding: 0,
-                                textAlign: 'left',
-                                cursor: 'pointer',
-                                color: '#135438',
-                                fontWeight: 700,
-                                textDecoration: 'underline',
-                                fontSize: '0.9rem',
-                              }}
-                              title="Klik nama untuk melihat rekap kehadiran santri ini"
-                            >
-                              {p.name}
-                            </button>
-                          </td>
-                          <td>
-                            <code
-                              style={{
-                                fontSize: '0.82rem',
-                                background: '#f0f5f2',
-                                padding: '2px 6px',
-                                borderRadius: 4,
-                                color: '#2d4b3b',
-                              }}
-                            >
-                              {p.nim || '—'}
-                            </code>
-                          </td>
-                          <td>{catOf(p)}</td>
-                          <td>
-                            <StatusBadge tone={attTone(act?.attendance[p.id])}>
-                              {act?.attendance[p.id] ?? 'Belum dicatat'}
-                            </StatusBadge>
-                          </td>
-                          <td>
-                            <select
-                              className="cell-select"
-                              value={act?.attendance[p.id] ?? ''}
-                              onChange={(e) => setAtt(p.id, e.target.value as Attend | '')}
-                              aria-label={`Kehadiran ${p.name}`}
-                            >
-                              <option value="">Belum dicatat</option>
-                              {ATT.map((a) => (
-                                <option key={a}>{a}</option>
-                              ))}
-                            </select>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <div className="notes-actions" style={{ marginTop: 18 }}>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="notes-actions" style={{ marginTop: 24 }}>
                 <Field label="CATATAN KEGIATAN">
                   <textarea
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Catatan pelaksanaan (opsional)"
+                    placeholder="Catatan pelaksanaan..."
                   />
                 </Field>
-                <div>
-                  <Button
-                    icon="check"
-                    onClick={() => {
-                      update((d) => ({
-                        ...d,
-                        activities: d.activities.map((a) => (a.id === actId ? { ...a, note } : a)),
-                      }))
-                      toast('Catatan disimpan.')
-                    }}
-                  >
-                    Simpan Catatan
-                  </Button>
-                </div>
+                <Button
+                  icon="check"
+                  onClick={() => {
+                    update((d) => ({
+                      ...d,
+                      activities: d.activities.map((a) => (a.id === selectedId ? { ...a, note } : a)),
+                    }))
+                    toast('Catatan disimpan.')
+                  }}
+                >
+                  Simpan Catatan
+                </Button>
               </div>
             </>
-          )
-        ) : santri.length === 0 ? (
-          <EmptyState icon="users" text="Belum ada mahasantri aktif untuk direkap." />
-        ) : (
-          <>
-            <div className="filter-bar">
-              <select
-                className="filter-select grow"
-                value={mhsId}
-                onChange={(e) => setMhsId(e.target.value)}
-                aria-label="Pilih mahasantri"
-              >
-                {santri.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <Button kind="secondary" icon="download" onClick={exportMhs}>
-                Ekspor CSV
-              </Button>
-            </div>
-            {m && att && (
-              <>
-                <div className="mhs-card flat">
-                  <div className="avatar large big">{initialsOf(m.name)}</div>
-                  <div className="mhs-info">
-                    <strong>{m.name}</strong>
-                    <span>
-                      Mahasantri {catOf(m)} • {m.nim ? `NIM: ${m.nim} • ` : ''}{m.regNo}
-                    </span>
-                    <small>Binaan: {accountName(data, data.groups[m.id] ?? '')}</small>
-                  </div>
-                  <div className="kpi-mini">
-                    <strong>{att.pct === null ? '—' : `${att.pct}%`}</strong>
-                    <small>
-                      kehadiran ({att.hadir}/{att.recorded})
-                    </small>
-                    {exAtt && exAtt.recorded > 0 && (
-                      <small>
-                        Ujian: hadir {exAtt.hadir}/{exAtt.recorded}
-                      </small>
-                    )}
-                  </div>
+          ) : m ? (
+            <>
+              <div className="mhs-card flat">
+                <div className="avatar large big">{initialsOf(m.name)}</div>
+                <div className="mhs-info">
+                  <strong>{m.name}</strong>
+                  <span>{catOf(m)} • {m.nim || 'NIM —'}</span>
                 </div>
-                <h3 className="sub-h">Kehadiran Bulanan {year}</h3>
-                <BarChart data={monthly} max={100} unit="%" />
-                <h3 className="sub-h">Kehadiran dan Mentoring</h3>
-                {mActs.length === 0 ? (
-                  <EmptyState text="Mahasantri belum terdaftar pada kegiatan apa pun." />
-                ) : (
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>TANGGAL</th>
-                          <th>KEGIATAN</th>
-                          <th>JENIS</th>
-                          <th>KEHADIRAN</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {mActs.map((a) => (
-                          <tr key={a.id}>
-                            <td>{fmtDate(a.date)}</td>
-                            <td>
-                              <strong>{a.name}</strong>
-                            </td>
-                            <td>{a.type}</td>
-                            <td>
-                              <StatusBadge tone={attTone(a.attendance[m.id])}>
-                                {a.attendance[m.id] ?? 'Belum dicatat'}
-                              </StatusBadge>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        )}
-      </section>
+                <div className="kpi-mini">
+                  <strong>{att?.pct === null ? '—' : `${att?.pct}%`}</strong>
+                  <small>kehadiran ({att?.hadir}/{att?.recorded})</small>
+                </div>
+                <Button kind="secondary" icon="download" onClick={exportMhs}>CSV</Button>
+              </div>
+              <h3 className="sub-h">Kehadiran Bulanan {year}</h3>
+              <BarChart data={monthly} max={100} unit="%" />
+              <h3 className="sub-h">Riwayat Kegiatan</h3>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>TANGGAL</th>
+                      <th>KEGIATAN</th>
+                      <th>STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mActs.map((a) => (
+                      <tr key={a.id}>
+                        <td>{fmtDate(a.date)}</td>
+                        <td>{a.name}</td>
+                        <td>
+                          <StatusBadge tone={attTone(a.attendance[m.id])}>
+                            {a.attendance[m.id] ?? '—'}
+                          </StatusBadge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : null}
+        </section>
+      )}
     </AdminShell>
   )
 }

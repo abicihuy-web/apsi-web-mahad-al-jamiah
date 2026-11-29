@@ -19,15 +19,20 @@ export type AppUser = {
  * Sepenuhnya terpisah dari sesi Admin Payload: hanya token ini yang divalidasi.
  */
 export function createAppAuth(collection: 'users') {
-  const options = (maxAge: number) => ({
-    httpOnly: true,
-    secure: true,
-    // Pratinjau tampil di dalam iframe, jadi cookie harus dapat dikirim lintas-situs.
-    sameSite: 'none' as const,
-    partitioned: true,
-    path: '/',
-    maxAge,
-  })
+  const options = (maxAge: number) => {
+    const isProd =
+      process.env.NODE_ENV === 'production' || !!process.env.FIGMA_PUBLIC_URL?.startsWith('https')
+    return {
+      httpOnly: true,
+      secure: isProd,
+      // Pratinjau tampil di dalam iframe, jadi cookie harus dapat dikirim lintas-situs di produksi.
+      // Di lokal/dev tanpa HTTPS, gunakan 'lax'.
+      sameSite: (isProd ? 'none' : 'lax') as any,
+      partitioned: isProd,
+      path: '/',
+      maxAge,
+    }
+  }
   return {
     async login(email: string, password: string) {
       const payload = await getPayloadClient()

@@ -243,7 +243,7 @@ export function DashboardScreen() {
   const { data, go } = useApp()
   const w = displayWave(data)
   const c = (s: Registrant['status']) => data.registrants.filter((r) => r.status === s).length
-  const recent = [...data.registrants].reverse().slice(0, 5)
+  const recent = [...data.registrants].reverse().slice(0, 8)
   return (
     <AdminShell
       title="Dashboard"
@@ -761,24 +761,30 @@ export function WavesScreen() {
 
   const [campusFilter, setCampusFilter] = useState<'all' | Campus>('all')
 
-  // Modal kelola gelombang (Edit info dasar, kuota kategori & batas waktu jadi satu popup)
+  // Modal kelola gelombang (Edit info dasar, kuota kategori & kuota khusus, serta batas waktu jadi satu popup)
   const [modal, setModal] = useState<null | {
     id?: string
     campus: Campus
     v: typeof emptyWave
     quota: Record<Category, string>
+    muiQuota: string
     payHours: string
     reminderHours: string
     e: Record<string, string>
   }>(null)
 
   const openWaveModal = (targetWave?: Wave) => {
+    const currentMui =
+      data.settings.muiQuota === null || data.settings.muiQuota === undefined
+        ? ''
+        : String(data.settings.muiQuota)
     if (targetWave) {
       setModal({
         id: targetWave.id,
         campus: targetWave.campus || 'Ahmad Yani',
         v: { name: targetWave.name, open: targetWave.open, close: targetWave.close },
         quota: Object.fromEntries(CATS.map((c) => [c, String(targetWave.quota[c])])) as Record<Category, string>,
+        muiQuota: currentMui,
         payHours: String(data.settings.payHours),
         reminderHours: String(data.settings.reminderHours),
         e: {},
@@ -788,6 +794,7 @@ export function WavesScreen() {
         campus: campusFilter !== 'all' ? campusFilter : 'Ahmad Yani',
         v: { name: '', open: '', close: '' },
         quota: Object.fromEntries(CATS.map((c) => [c, '60'])) as Record<Category, string>,
+        muiQuota: currentMui,
         payHours: String(data.settings.payHours),
         reminderHours: String(data.settings.reminderHours),
         e: {},
@@ -797,7 +804,7 @@ export function WavesScreen() {
 
   const submitWave = () => {
     if (!modal) return
-    const { v, id, quota, payHours, reminderHours, campus } = modal
+    const { v, id, quota, muiQuota, payHours, reminderHours, campus } = modal
     const e: Record<string, string> = {}
 
     if (!v.name.trim()) e.name = 'Nama gelombang wajib diisi.'
@@ -816,6 +823,11 @@ export function WavesScreen() {
       }
     })
 
+    // Validasi kuota khusus MUI Jatim
+    if (muiQuota.trim() !== '' && (!/^\d+$/.test(muiQuota.trim()) || Number(muiQuota) < 0)) {
+      e.muiQuota = 'Isi angka bulat ≥ 0 atau kosongkan.'
+    }
+
     // Validasi batas waktu bayar
     const h = Number(payHours),
       r = Number(reminderHours)
@@ -828,6 +840,7 @@ export function WavesScreen() {
     }
 
     const parsedQuota = Object.fromEntries(CATS.map((c) => [c, Number(quota[c])])) as Record<Category, number>
+    const parsedMui = muiQuota.trim() === '' ? null : Number(muiQuota.trim())
 
     if (id && targetWave) {
       saveWave({
@@ -838,8 +851,8 @@ export function WavesScreen() {
         close: v.close,
         quota: parsedQuota,
       })
-      saveSettings({ payHours: h, reminderHours: r })
-      toast(`Perubahan ${v.name.trim()} (${campus}) & batas waktu berhasil disimpan.`)
+      saveSettings({ payHours: h, reminderHours: r, muiQuota: parsedMui })
+      toast(`Perubahan ${v.name.trim()} (${campus}) & pengaturan kuota berhasil disimpan.`)
     } else {
       addWave({
         name: v.name.trim(),
@@ -849,7 +862,7 @@ export function WavesScreen() {
         status: 'Terjadwal',
         quota: parsedQuota,
       })
-      saveSettings({ payHours: h, reminderHours: r })
+      saveSettings({ payHours: h, reminderHours: r, muiQuota: parsedMui })
       toast(`Gelombang baru ${v.name.trim()} (${campus}) berhasil ditambahkan (Terjadwal).`)
     }
     setModal(null)
@@ -1110,11 +1123,11 @@ export function WavesScreen() {
               </div>
             </div>
 
-            {/* Bagian 2: Kuota Per Kategori */}
+            {/* Bagian 2: Kuota Per Kategori & Kuota Khusus */}
             <div>
-              <span className="overline" style={{ color: '#135438' }}>2. ALOKASI KUOTA PER KATEGORI</span>
+              <span className="overline" style={{ color: '#135438' }}>2. ALOKASI KUOTA KATEGORI &amp; KUOTA KHUSUS</span>
               <p style={{ margin: '0.2rem 0 0.6rem', fontSize: '0.82rem', color: '#667a70' }}>
-                Tentukan batas maksimal kuota mahasantri untuk masing-masing kategori pada gelombang ini.
+                Tentukan batas maksimal kuota mahasantri per kategori serta alokasi kuota khusus (Jalur Kerja Sama MUI Jatim).
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
                 {CATS.map((c) => {
@@ -1157,6 +1170,39 @@ export function WavesScreen() {
                     </div>
                   )
                 })}
+
+                {/* Kuota Khusus Jalur Kerja Sama MUI Jatim */}
+                <div
+                  style={{
+                    border: '1px solid #b7dfca',
+                    borderRadius: 8,
+                    padding: '0.75rem',
+                    background: '#f2f9f5',
+                  }}
+                >
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#135438', marginBottom: 4 }}>
+                    🤝 Kuota Khusus (MUI Jatim)
+                  </label>
+                  <input
+                    className={`cell-input ${modal.e.muiQuota ? 'bad' : ''}`}
+                    style={{ width: '100%', boxSizing: 'border-box', height: 38, borderColor: '#a3d4bb' }}
+                    inputMode="numeric"
+                    value={modal.muiQuota ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '')
+                      setModal({
+                        ...modal,
+                        muiQuota: val,
+                        e: { ...modal.e, muiQuota: '' },
+                      })
+                    }}
+                    placeholder="Contoh: 30 (Kosongkan bila tak dibatasi)"
+                  />
+                  {modal.e.muiQuota && <small className="field-error">{modal.e.muiQuota}</small>}
+                  <small style={{ display: 'block', marginTop: 4, color: '#2d6a4f', fontSize: '0.75rem' }}>
+                    Terisi saat ini: <strong>{data.registrants.filter((r) => r.track === 'MUI Jatim').length}</strong> pendaftar
+                  </small>
+                </div>
               </div>
             </div>
 
@@ -1213,14 +1259,9 @@ export function WavesScreen() {
 
 // ---------- Jalur MUI ----------
 export function MuiScreen() {
-  const { data, go, saveSettings } = useApp()
-  const toast = useToast()
+  const { data, go } = useApp()
   const view = useViewFile()
   const [q, setQ] = useState('')
-  const [quota, setQuota] = useState(
-    data.settings.muiQuota === null ? '' : String(data.settings.muiQuota),
-  )
-  const [err, setErr] = useState('')
   const all = data.registrants.filter((r) => r.track === 'MUI Jatim')
   const rows = all.filter(
     (r) =>
@@ -1231,25 +1272,28 @@ export function MuiScreen() {
   const waiting = all.filter(
     (r) => r.status === 'Menunggu Pembayaran' || r.status === 'Menunggu Verifikasi',
   ).length
-  const save = () => {
-    if (quota !== '' && !/^\d+$/.test(quota)) return setErr('Isi dengan angka bulat.')
-    saveSettings({ muiQuota: quota === '' ? null : Number(quota) })
-    setErr('')
-    toast('Pengaturan jalur disimpan.')
-  }
+
   return (
-    <AdminShell title="Jalur Kerja Sama MUI Jatim" crumb="Jalur Khusus">
+    <AdminShell
+      title="Jalur Kerja Sama MUI Jatim"
+      crumb="Jalur Khusus"
+      actions={
+        <Button kind="secondary" icon="calendar" onClick={() => go('waves')}>
+          Atur Kuota di Menu Gelombang
+        </Button>
+      }
+    >
       <div className="summary-grid">
         <StatCard label="KUOTA JALUR" value={data.settings.muiQuota ?? 'Belum diatur'} icon="users" />
         <StatCard label="TERDAFTAR" value={all.length} icon="file" />
         <StatCard label="MENUNGGU VERIFIKASI" value={waiting} icon="clock" warm />
       </div>
       <div className="admin-grid">
-        <section className="content-card span-8">
+        <section className="content-card span-12">
           <div className="card-heading">
             <div>
-              <span className="overline">PENDAFTAR</span>
-              <h2>Daftar Rekomendasi</h2>
+              <span className="overline">PENDAFTAR KHUSUS</span>
+              <h2>Daftar Rekomendasi Kerja Sama MUI Jatim</h2>
             </div>
             <div className="search">
               <Icon name="search" size={16} />
@@ -1269,7 +1313,7 @@ export function MuiScreen() {
                   <tr>
                     <th>NAMA</th>
                     <th>ASAL REKOMENDASI</th>
-                    <th>SURAT</th>
+                    <th>SURAT REKOMENDASI</th>
                     <th>STATUS</th>
                     <th>AKSI</th>
                   </tr>
@@ -1322,61 +1366,6 @@ export function MuiScreen() {
             </div>
           )}
         </section>
-        <aside className="content-card span-4">
-          <div className="card-heading">
-            <div>
-              <span className="overline">PENGATURAN JALUR</span>
-              <h2>Kerja Sama</h2>
-            </div>
-            <div className="soft-icon">
-              <Icon name="handshake" />
-            </div>
-          </div>
-          <Field label="KUOTA KHUSUS" error={err} hint="Kosongkan bila belum ditetapkan">
-            <input
-              inputMode="numeric"
-              value={quota}
-              onChange={(e) => {
-                setQuota(e.target.value)
-                setErr('')
-              }}
-              placeholder="Contoh: 30"
-            />
-          </Field>
-          <label className="dropzone small">
-            <Icon name="upload" size={22} />
-            <strong>{data.settings.mou ? 'Ganti dokumen MoU' : 'Unggah dokumen MoU'}</strong>
-            <small>PDF, maksimal 5 MB</small>
-            <input
-              type="file"
-              accept=".pdf"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (!f) return
-                if (f.size > 5 * 1024 * 1024) return toast('Ukuran berkas melebihi 5 MB.', 'error')
-                fileStore.set(fileStoreKey('mou', 'mou'), f)
-                saveSettings({ mou: f.name })
-                toast('Dokumen MoU diunggah.')
-              }}
-            />
-          </label>
-          {data.settings.mou && (
-            <div className="existing-file">
-              <Icon name="file" />
-              <div>
-                <strong>{data.settings.mou}</strong>
-                <small>Dokumen saat ini</small>
-              </div>
-              <button aria-label="Lihat MoU" onClick={() => view('mou', 'mou', data.settings.mou)}>
-                <Icon name="eye" size={16} />
-              </button>
-            </div>
-          )}
-          <Button icon="check" onClick={save}>
-            Simpan Pengaturan
-          </Button>
-        </aside>
       </div>
     </AdminShell>
   )
@@ -1531,7 +1520,7 @@ export function DetailScreen() {
             <div>
               <Icon name="file" />
               <div>
-                <small>BUKTI PEMBAYARAN</small>
+                <small>BUKTI PEMBAYARAN / MOU</small>
                 <strong>{r.proof || 'Belum diunggah'}</strong>
               </div>
             </div>

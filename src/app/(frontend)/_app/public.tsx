@@ -315,7 +315,7 @@ export function RegisterScreen() {
     agree: false,
   })
 
-  const [payPlan, setPayPlan] = useState<'Lunas' | 'Cicil 2×'>('Lunas')
+  const [payPlan, setPayPlan] = useState<'Lunas' | 'Cicil 2×' | ''>('Lunas')
   const [letter, setLetter] = useState<File | null>(null)
   const [sending, setSending] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -414,7 +414,7 @@ export function RegisterScreen() {
       hasScholarship: f.hasScholarship,
       scholarshipName: f.hasScholarship ? f.scholarshipName : undefined,
       source: 'Online',
-      payPlan,
+      payPlan: f.track === 'MUI Jatim' ? undefined : (payPlan ? payPlan : 'Lunas'),
     }
 
     const v = validateNew(data, n)
@@ -761,7 +761,20 @@ export function RegisterScreen() {
 
                   {/* Jalur Pendaftaran */}
                   <Field label="JALUR PENDAFTARAN *" error={errors.track}>
-                    <select value={f.track} onChange={(e) => set('track', e.target.value)}>
+                    <select
+                      value={f.track}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        set('track', val)
+                        if (val === 'MUI Jatim') {
+                          setPayPlan('')
+                          set('hasScholarship', true)
+                          set('scholarshipName', 'Beasiswa MUI Jatim')
+                        } else {
+                          if (!payPlan) setPayPlan('Lunas')
+                        }
+                      }}
+                    >
                       <option value="Reguler">Reguler</option>
                       <option value="MUI Jatim">Kerja Sama MUI Jatim (Kuota Khusus)</option>
                     </select>
@@ -770,14 +783,30 @@ export function RegisterScreen() {
                   {/* Skema Pembayaran */}
                   <Field
                     label="SKEMA PEMBAYARAN BIAYA TINGGAL *"
-                    hint="Pilihan pembayaran sekaligus atau cicilan dua kali (SRS 2.1)"
+                    hint={
+                      f.track === 'MUI Jatim'
+                        ? 'Terkunci: Pendaftar jalur kerja sama MUI Jatim bebas biaya tinggal (Gratis / Beasiswa Penuh).'
+                        : 'Pilihan pembayaran sekaligus atau cicilan dua kali (SRS 2.1)'
+                    }
                   >
                     <select
-                      value={payPlan}
+                      value={f.track === 'MUI Jatim' ? '' : payPlan}
+                      disabled={f.track === 'MUI Jatim'}
+                      style={
+                        f.track === 'MUI Jatim'
+                          ? { backgroundColor: '#f1f5f9', cursor: 'not-allowed', color: '#64748b' }
+                          : undefined
+                      }
                       onChange={(e) => setPayPlan(e.target.value as 'Lunas' | 'Cicil 2×')}
                     >
-                      <option value="Lunas">Bayar Sekaligus – Rp 8.000.000 / tahun</option>
-                      <option value="Cicil 2×">Cicil 2× – Rp 5.000.000 & Rp 3.000.000</option>
+                      {f.track === 'MUI Jatim' ? (
+                        <option value="">-- Bebas Biaya (Gratis Jalur Kerja Sama MUI) --</option>
+                      ) : (
+                        <>
+                          <option value="Lunas">Bayar Sekaligus – Rp 8.000.000 / tahun</option>
+                          <option value="Cicil 2×">Cicil 2× – Rp 5.000.000 & Rp 3.000.000</option>
+                        </>
+                      )}
                     </select>
                   </Field>
 
@@ -946,7 +975,9 @@ export function ConfirmationScreen() {
             <div>
               <small>SKEMA & NOMINAL PEMBAYARAN</small>
               <strong>
-                {r.payPlan === 'Cicil 2×'
+                {r.track === 'MUI Jatim'
+                  ? 'Gratis (Beasiswa Penuh Jalur Kerja Sama MUI Jatim)'
+                  : r.payPlan === 'Cicil 2×'
                   ? 'Cicil 2× (Tahap 1: Rp 5.000.000)'
                   : 'Bayar Sekaligus (Lunas: Rp 8.000.000)'}
               </strong>
@@ -1070,7 +1101,7 @@ export function StatusScreen() {
           <h1>
             Cek Pembayaran &amp; <em>Status</em>
           </h1>
-          <p>Cek tagihan, status verifikasi Virtual Account (VA), cicilan, atau unggah bukti transfer.</p>
+          <p>Cek tagihan, status verifikasi Virtual Account (VA), cicilan, atau unggah bukti transfer / MoU.</p>
         </div>
 
         {!r ? (
@@ -1231,7 +1262,7 @@ export function StatusScreen() {
               <div>
                 <small>SKEMA PEMBAYARAN</small>
                 <span className="badge" style={{ background: '#e8f3ee', color: '#135438', padding: '2px 8px', borderRadius: 4, fontWeight: 600, fontSize: '0.8rem' }}>
-                  {r.payPlan === 'Cicil 2×' ? 'Cicilan 2 Kali' : 'Lunas Penuh'}
+                  {r.track === 'MUI Jatim' ? 'Gratis (Beasiswa MUI)' : r.payPlan === 'Cicil 2×' ? 'Cicilan 2 Kali' : 'Lunas Penuh'}
                 </span>
               </div>
               <div>
@@ -1274,10 +1305,16 @@ export function StatusScreen() {
             {/* Rincian Tagihan & Cicilan */}
             <div style={{ marginTop: '1rem', padding: '0.9rem', background: '#fafbfa', borderRadius: 8, border: '1px solid #e5ebe7' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#3f5247' }}>RINCIAN TAGIHAN TAHUNAN</span>
-                <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#135438' }}>{rupiah(data.settings.fee)}</span>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#3f5247' }}>RINCIAN BIAYA TINGGAL</span>
+                <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#135438' }}>
+                  {r.track === 'MUI Jatim' ? 'Rp 0 (Beasiswa Penuh)' : rupiah(data.settings.fee)}
+                </span>
               </div>
-              {r.payPlan === 'Cicil 2×' ? (
+              {r.track === 'MUI Jatim' ? (
+                <div style={{ fontSize: '0.82rem', color: '#135438', background: '#eaf4ee', padding: '0.5rem 0.75rem', borderRadius: 6 }}>
+                  ✓ Bebas biaya pendaftaran dan biaya tinggal tahunan melalui program Beasiswa Kerja Sama MUI Jatim.
+                </div>
+              ) : r.payPlan === 'Cicil 2×' ? (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '0.25rem 0', color: '#4a5b51' }}>
                     <span>• Cicilan 1 (Saat Registrasi):</span>
@@ -1301,7 +1338,7 @@ export function StatusScreen() {
               {r.status === 'Menunggu Pembayaran' && (
                 <label className="dropzone small" style={{ cursor: 'pointer', display: 'block', textAlign: 'center', padding: '1.25rem', border: '2px dashed #9bc5b0', borderRadius: 8, background: '#fcfdfc' }}>
                   <Icon name="upload" size={24} />
-                  <strong style={{ display: 'block', marginTop: '0.25rem', color: '#135438' }}>Unggah Bukti Transfer / Struk VA</strong>
+                  <strong style={{ display: 'block', marginTop: '0.25rem', color: '#135438' }}>Unggah Bukti Transfer / Struk VA / MoU</strong>
                   <small style={{ color: '#687b70' }}>Format JPG, PNG, atau PDF (Maks. 5 MB)</small>
                   <input
                     type="file"
@@ -1311,9 +1348,9 @@ export function StatusScreen() {
                       const file = e.target.files?.[0]
                       if (!file) return
                       const res = await submitProof(r.regNo, r.nik, file.name)
-                      if (!res.ok) return toast(res.error ?? 'Gagal mengirim bukti.', 'error')
+                      if (!res.ok) return toast(res.error ?? 'Gagal mengirim berkas.', 'error')
                       fileStore.set(fileStoreKey(r.id, 'proof'), file)
-                      toast('Bukti pembayaran terkirim! Pengurus akan memverifikasi dalam 1x24 jam.')
+                      toast('Bukti pembayaran / MoU terkirim! Pengurus akan memverifikasi dalam 1x24 jam.')
                     }}
                   />
                 </label>

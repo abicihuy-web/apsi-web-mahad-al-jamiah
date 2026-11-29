@@ -64,6 +64,7 @@ export const Registrants: CollectionConfig = {
     { name: 'proof', type: 'text', label: 'Nama berkas bukti bayar', access: sensitive },
     { name: 'note', type: 'textarea', access: sensitive },
     { name: 'payPlan', type: 'select', options: ['Lunas', 'Cicil 2×'], access: sensitive },
+    { name: 'skema_biaya_tinggal', type: 'select', options: ['Lunas', 'Cicil 2x'], defaultValue: 'Lunas', label: 'Skema Biaya Tinggal', access: sensitive },
     { name: 'room', type: 'text', access: sensitive },
     { name: 'continuity', type: 'textarea', access: sensitive },
     { name: 'verifiedAt', type: 'date', access: sensitive },

@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS pendaftaran (
     asal_rekomendasi VARCHAR(100),                    -- Khusus kerja sama MUI Jatim
     surat_rekomendasi VARCHAR(255),                   -- Berkas rekomendasi MUI
     status_pendaftaran VARCHAR(30) DEFAULT 'Menunggu Pembayaran',
+    skema_biaya_tinggal VARCHAR(20) DEFAULT 'Lunas',   -- [DITAMBAHKAN] 'Lunas' atau 'Cicil 2x' (Skema Pembayaran Biaya Tinggal)
     bukti_pendaftaran VARCHAR(255)
 );
 
@@ -103,7 +104,7 @@ CREATE TABLE IF NOT EXISTS pembayaran (
     id_pembayaran VARCHAR(50) PRIMARY KEY,
     id_pendaftaran VARCHAR(50) REFERENCES pendaftaran(id_pendaftaran) ON DELETE CASCADE,
     nomor_va VARCHAR(30) NOT NULL,                     -- Nomor Virtual Account 16 digit
-    jenis_pembayaran VARCHAR(30) DEFAULT 'Lunas',      -- 'Lunas', 'Cicil 2×'
+    skema_biaya_tinggal VARCHAR(20) DEFAULT 'Lunas',   -- [DITAMBAHKAN] 'Lunas' atau 'Cicil 2x' (Skema Pembayaran Biaya Tinggal)
     cicilan INTEGER DEFAULT 1,                         -- Tahap 1 atau Tahap 2
     nominal INTEGER NOT NULL,
     batas_waktu_bayar TIMESTAMP,                      -- Batas waktu bayar VA

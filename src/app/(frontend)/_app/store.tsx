@@ -609,8 +609,8 @@ export const filled = (d: Data, w: Wave, c: Category) => {
   const activeCount = d.registrants.filter(
     (r) => r.waveId === w.id && catOf(r) === c && r.status !== 'Ditolak'
   ).length
-  // Jumlah terisi = kuota basis awal + pendaftar real-time yang ada di sistem
-  return (w.base[c] ?? 0) + activeCount
+  // Hapus w.base[c] agar hanya menghitung pendaftar riil
+  return activeCount
 }
 export const remaining = (d: Data, w: Wave, c: Category) =>
   Math.max(0, w.quota[c] - filled(d, w, c))
@@ -994,21 +994,80 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const synced = useRef(data)
   const busy = useRef(false)
   const dirtyAgain = useRef(false)
-  const [route, setRoute] = useState<Route>({ name: 'home' })
-  const [session, setSession] = useState<Session | null>(null)
+  const [session, setSessionState] = useState<Session | null>(null)
+  const setSession = useCallback((s: Session | null) => {
+    setSessionState(s)
+    if (typeof window !== 'undefined') {
+      if (s) localStorage.setItem('apsi_session', JSON.stringify(s))
+      else localStorage.removeItem('apsi_session')
+    }
+  }, [])
+
+  const [route, setRouteState] = useState<Route>({ name: 'home' })
+  const setRoute = useCallback((r: Route) => {
+    setRouteState(r)
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('apsi_route', JSON.stringify(r))
+    }
+  }, [])
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('apsi_session')
+      if (saved) {
+        try {
+          const s = JSON.parse(saved)
+          if (s.id && s.role) setSessionState(s)
+        } catch {
+          localStorage.removeItem('apsi_session')
+        }
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const r = localStorage.getItem('apsi_route')
+      if (r) {
+        try {
+          const next = JSON.parse(r)
+          if (next.name) {
+            if (!session && !PUBLIC_ROUTES.includes(next.name)) return
+            if (session && !ROLE_ROUTES[session.role].includes(next.name)) return
+            setRouteState(next)
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }, [session])
   const [reqOpen, setReqOpen] = useState(false)
   const pending = useRef<RouteName>('dashboard')
   const role = session?.role ?? null
 
-  const adopt = useCallback((snap: Snap) => {
-    if (!snap || !snap.data) return
-    ref.current = snap.data
-    synced.current = snap.data
-    setDataState(snap.data)
-    if (snap.session) {
-      setSession(snap.session)
-    }
-  }, [])
+  const adopt = useCallback(
+    (snap: Snap) => {
+      if (!snap || !snap.data) return
+      ref.current = snap.data
+      synced.current = snap.data
+      setDataState(snap.data)
+      if (snap.session) {
+        setSession(snap.session)
+      } else if (typeof window !== 'undefined') {
+        const saved = localStorage.getItem('apsi_session')
+        if (saved) {
+          try {
+            const s = JSON.parse(saved)
+            if (s.id && s.role) setSessionState(s)
+          } catch {
+            localStorage.removeItem('apsi_session')
+          }
+        }
+      }
+    },
+    [setSession],
+  )
 
   const flush = useCallback(async () => {
     if (busy.current) {
@@ -1158,6 +1217,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setSession(null)
     setRoute({ name: 'home' })
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('apsi_route')
+    }
     void logoutAction().catch(() => {})
   }
 

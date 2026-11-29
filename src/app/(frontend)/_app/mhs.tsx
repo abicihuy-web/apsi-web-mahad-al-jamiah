@@ -39,16 +39,17 @@ import {
 } from './store'
 
 const NAV: { icon: IconName; label: string; to: RouteName; match: RouteName[] }[] = [
-  { icon: 'home', label: 'Beranda', to: 'dashboard', match: ['dashboard', 'mhsJadwal'] },
+  { icon: 'home', label: 'Beranda', to: 'dashboard', match: ['dashboard'] },
   { icon: 'book', label: 'Hafalan', to: 'mhsHafalan', match: ['mhsHafalan', 'mhsHafalanDetail'] },
   {
     icon: 'exam',
-    label: 'Ujian',
+    label: 'Ujian & Syahadah',
     to: 'mhsUjian',
     match: ['mhsUjian', 'mhsRiwayat', 'mhsHasil', 'mhsSyahadah'],
   },
-  { icon: 'chart', label: 'Nilai', to: 'mhsNilai', match: ['mhsNilai', 'mhsTrack'] },
-  { icon: 'user', label: 'Profil', to: 'mhsProfil', match: ['mhsProfil'] },
+  { icon: 'chart', label: 'Nilai & Rapor', to: 'mhsNilai', match: ['mhsNilai', 'mhsTrack'] },
+  { icon: 'calendar', label: 'Jadwal Kegiatan', to: 'mhsJadwal', match: ['mhsJadwal'] },
+  { icon: 'user', label: 'Profil Saya', to: 'mhsProfil', match: ['mhsProfil'] },
 ]
 
 function useMe() {
@@ -59,58 +60,79 @@ function useMe() {
 
 function MhsShell({
   children,
-  title,
+  title = 'Beranda',
+  crumb,
   back,
+  actions,
 }: {
   children: ReactNode
   title?: string
+  crumb?: string
   back?: RouteName
+  actions?: ReactNode
 }) {
-  const { route, go, logout } = useApp()
+  const { route, go, logout, session } = useApp()
+  const cur = route.name
+  const initials =
+    (session?.name ?? 'M')
+      .replace(/[^A-Za-z ]/g, '')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((x) => x[0])
+      .join('')
+      .toUpperCase() || 'M'
+
   return (
-    <div className="mhs-page">
-      <header className="mhs-top">
+    <div className="admin-layout">
+      <aside className="sidebar">
         <Logo onClick={() => go('home')} />
-        <nav className="public-links mhs-links">
-          {NAV.map((n) => (
-            <button
-              key={n.label}
-              className={n.match.includes(route.name) ? 'active' : ''}
-              onClick={() => go(n.to)}
-            >
-              {n.label}
-            </button>
-          ))}
-        </nav>
-        <Button className="mhs-exit" onClick={logout} icon="logout">
-          Keluar
-        </Button>
-      </header>
-      <main className="mhs-main">
-        {(title || back) && (
-          <div className="mhs-title">
-            {back && (
-              <button className="mhs-back" onClick={() => go(back)} aria-label="Kembali">
-                <Icon name="chevron" size={20} />
+        <div className="admin-label">PANEL MAHASANTRI</div>
+        <nav className="side-nav">
+          {NAV.map((n) => {
+            const active = n.match.includes(cur)
+            return (
+              <button key={n.label} className={active ? 'active' : ''} onClick={() => go(n.to)}>
+                <Icon name={n.icon} />
+                <span>{n.label}</span>
+                {active && <Icon name="chevron" size={15} />}
               </button>
-            )}
-            {title && <h1>{title}</h1>}
+            )
+          })}
+        </nav>
+        <div className="admin-profile">
+          <div className="avatar">{initials}</div>
+          <div>
+            <strong>{session?.name ?? 'Mahasantri'}</strong>
+            <small>Mahasantri</small>
           </div>
-        )}
+          <button aria-label="Situs publik" title="Situs publik" onClick={() => go('home')}>
+            <Icon name="home" size={17} />
+          </button>
+          <button aria-label="Keluar" title="Keluar" onClick={logout}>
+            <Icon name="logout" size={17} />
+          </button>
+        </div>
+      </aside>
+      <main className="admin-main">
+        <header className="admin-header">
+          <div>
+            <div className="breadcrumb">
+              {back && (
+                <button className="back-link" onClick={() => go(back)}>
+                  ← Kembali
+                </button>
+              )}
+              <span>Mahasantri</span>
+              <span>/</span>
+              <span>{crumb || title}</span>
+            </div>
+            <h1>{title}</h1>
+          </div>
+          {actions && <div className="header-actions">{actions}</div>}
+        </header>
         {children}
       </main>
-      <nav className="bottom-nav" aria-label="Navigasi utama">
-        {NAV.map((n) => (
-          <button
-            key={n.label}
-            className={n.match.includes(route.name) ? 'on' : ''}
-            onClick={() => go(n.to)}
-          >
-            <Icon name={n.icon} size={22} />
-            <span>{n.label}</span>
-          </button>
-        ))}
-      </nav>
     </div>
   )
 }
@@ -153,18 +175,22 @@ export function MhsHome() {
       : []
   const shortcuts: [IconName, string, RouteName][] = [
     ['book', 'Hafalan', 'mhsHafalan'],
-    ['exam', 'Ujian', 'mhsUjian'],
-    ['award', 'Nilai', 'mhsNilai'],
-    ['calendar', 'Jadwal', 'mhsJadwal'],
+    ['exam', 'Ujian & Syahadah', 'mhsUjian'],
+    ['award', 'Nilai & Rapor', 'mhsNilai'],
+    ['calendar', 'Jadwal Kegiatan', 'mhsJadwal'],
   ]
   return (
-    <MhsShell>
-      <h1 className="mhs-greet">
-        Assalamu'alaikum,
-        <br />
-        <em>{name}</em>
-      </h1>
-      <div className="mhs-grid">
+    <MhsShell title="Beranda Mahasantri" crumb="Beranda">
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ fontFamily: 'Fraunces', fontSize: 24, margin: '0 0 4px', color: 'var(--green-900)' }}>
+          Assalamu&apos;alaikum, <em>{name}</em>
+        </h2>
+        <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+          Selamat datang di Portal Mahasantri Ma&apos;had Al-Jami&apos;ah UIN Sunan Ampel
+        </span>
+      </div>
+      <div className="mhs-grid" style={reg && reg.status === 'Terverifikasi' ? { gridTemplateColumns: '1fr' } : undefined}>
+        {(!reg || reg.status !== 'Terverifikasi') && (
         <section className="m-card">
           <span className="overline">STATUS PENDAFTARAN</span>
           {reg ? (
@@ -222,6 +248,7 @@ export function MhsHome() {
             </>
           )}
         </section>
+        )}
         <section className="m-card">
           <span className="overline">KEGIATAN HARI INI</span>
           {today.length === 0 ? (
