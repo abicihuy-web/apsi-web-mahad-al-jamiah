@@ -197,16 +197,24 @@ export function HomeScreen() {
           Ma'had Al-Jami'ah UINSA
         </h1>
         <div className="home-cta">
-          <button className="btn primary home-btn" disabled={!open} onClick={() => go('register')}>
+          <button
+            className="btn primary home-btn"
+            disabled={!open}
+            onClick={() => go("register")}
+          >
             Daftar Sekarang
           </button>
-          <button className="btn secondary home-btn" onClick={() => setReqOpen(true)}>
+          <button
+            className="btn secondary home-btn"
+            onClick={() => window.open("/persyaratan.pdf", "_blank")}
+          >
             Lihat Persyaratan
           </button>
         </div>
         {!open && (
           <p className="hero-note">
-            Pendaftaran belum dibuka. Lihat jadwal pada bagian Informasi Pendaftaran.
+            Pendaftaran belum dibuka. Lihat jadwal pada bagian Informasi
+            Pendaftaran.
           </p>
         )}
       </header>
@@ -214,7 +222,10 @@ export function HomeScreen() {
         <section className="home-quota">
           <h2 className="serif-small">Sisa Kuota Real Time</h2>
           <div className="home-donuts">
-            {w && CATS.map((c) => <DonutMini key={c} cat={c} w={w} data={data} big />)}
+            {w &&
+              CATS.map((c) => (
+                <DonutMini key={c} cat={c} w={w} data={data} big />
+              ))}
           </div>
         </section>
         <section className="home-info" id="info">
@@ -225,7 +236,7 @@ export function HomeScreen() {
                 <div key={x.id} className="glass-card">
                   <div className="glass-card-header">
                     <span className="glass-badge">{x.name}</span>
-                    {x.status === 'Aktif' && (
+                    {x.status === "Aktif" && (
                       <span className="glass-card-status">● Sedang Dibuka</span>
                     )}
                   </div>
@@ -233,8 +244,8 @@ export function HomeScreen() {
                   <hr />
                   <strong>{fmtRange(x.open, x.close)}</strong>
                   <p>
-                    Ditutup otomatis saat kuota kategori terpenuhi atau periode berakhir, tanpa
-                    seleksi tambahan.
+                    Ditutup otomatis saat kuota kategori terpenuhi atau periode
+                    berakhir, tanpa seleksi tambahan.
                   </p>
                 </div>
               ))}
@@ -248,15 +259,31 @@ export function HomeScreen() {
                   {rupiah(data.settings.fee)} <small>/tahun</small>
                 </strong>
                 <p>
-                  Bayar sekaligus, atau dicicil 2×: Rp5.000.000 dan Rp3.000.000 melalui Virtual
-                  Account.
+                  Bayar sekaligus, atau dicicil 2×: Rp5.000.000 dan Rp3.000.000
+                  melalui Virtual Account.
                 </p>
               </div>
-              <button className="btn primary home-wide" onClick={() => setReqOpen(true)}>
+              <button
+                className="btn primary home-wide"
+                onClick={() => window.open("/persyaratan.pdf", "_blank")}
+              >
                 Lihat Persyaratan <Icon name="arrow" size={16} />
               </button>
+              <button
+                className="btn primary home-wide"
+                style={{ width: "auto", gap: "1.5rem" }}
+                onClick={() =>
+                  window.open("/Panduan_Pembayaran_VA_BTN.pdf", "_blank")
+                }
+              >
+                Panduan pembayaran VA <Icon name="arrow" size={16} />
+              </button>
             </div>
-            <img className="home-photo" src="/gedung.png" alt="Gedung Ma'had Al-Jami'ah UINSA" />
+            <img
+              className="home-photo"
+              src="/gedung.png"
+              alt="Gedung Ma'had Al-Jami'ah UINSA"
+            />
           </div>
         </section>
         <section className="home-flow">
@@ -276,7 +303,7 @@ export function HomeScreen() {
         </section>
       </main>
     </PublicShell>
-  )
+  );
 }
 
 // ---------- Formulir Pendaftaran (4 Bagian / Multi-Step) ----------
@@ -449,93 +476,111 @@ export function RegisterScreen() {
     <PublicShell>
       <main className="public-main confirmation-main">
         <div className="reg-card" style={{ maxWidth: 760 }}>
-          <span className="public-overline" style={{ color: '#667a70' }}>
-            PENDAFTARAN MAHASANTRI BARU &amp; LAMA • KAMPUS {f.campus.toUpperCase()}
+          <span className="public-overline" style={{ color: "#667a70" }}>
+            PENDAFTARAN MAHASANTRI BARU &amp; LAMA • KAMPUS{" "}
+            {f.campus.toUpperCase()}
           </span>
           <h1>Formulir Pendaftaran Ma'had</h1>
           <p className="reg-sub">
-            Silakan lengkapi 4 bagian formulir berikut secara berurutan untuk menerbitkan nomor
-            Virtual Account (VA).
+            Silakan lengkapi 4 bagian formulir berikut secara berurutan untuk
+            menerbitkan nomor Virtual Account (VA).
           </p>
 
           {/* Stepper Navigation */}
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: '0.5rem',
-              margin: '1.25rem 0 1.75rem',
+              display: "grid",
+              gridTemplateColumns: "repeat(4, 1fr)",
+              gap: "0.5rem",
+              margin: "1.25rem 0 1.75rem",
             }}
           >
             {[
-              { s: 1, title: 'Data Diri Mhs', sub: 'Identitas & NIM' },
-              { s: 2, title: 'Data Orang Tua', sub: 'Kontak & Wali' },
-              { s: 3, title: 'Kemampuan Santri', sub: 'Al-Qur’an & Hafalan' },
-              { s: 4, title: 'Data & Beasiswa', sub: 'Kampus & Biaya' },
+              { s: 1, title: "Data Diri Mhs", sub: "Identitas & NIM" },
+              { s: 2, title: "Data Orang Tua", sub: "Kontak & Wali" },
+              { s: 3, title: "Kemampuan Santri", sub: "Al-Qur’an & Hafalan" },
+              { s: 4, title: "Data & Beasiswa", sub: "Kampus & Biaya" },
             ].map((it) => (
               <button
                 key={it.s}
                 type="button"
                 onClick={() => {
-                  if (it.s < step) setStep(it.s as 1 | 2 | 3 | 4)
+                  if (it.s < step) setStep(it.s as 1 | 2 | 3 | 4);
                 }}
                 style={{
-                  padding: '0.65rem 0.5rem',
+                  padding: "0.65rem 0.5rem",
                   borderRadius: 8,
-                  border: step === it.s ? '2px solid #135438' : '1px solid #d5ded9',
-                  background: step === it.s ? '#e8f5ed' : step > it.s ? '#f6faf8' : '#fff',
-                  color: step === it.s ? '#135438' : '#687b70',
+                  border:
+                    step === it.s ? "2px solid #135438" : "1px solid #d5ded9",
+                  background:
+                    step === it.s
+                      ? "#e8f5ed"
+                      : step > it.s
+                        ? "#f6faf8"
+                        : "#fff",
+                  color: step === it.s ? "#135438" : "#687b70",
                   fontWeight: step === it.s ? 700 : 500,
-                  fontSize: '0.82rem',
-                  cursor: it.s < step ? 'pointer' : 'default',
-                  textAlign: 'center',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
+                  fontSize: "0.82rem",
+                  cursor: it.s < step ? "pointer" : "default",
+                  textAlign: "center",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
                   gap: 2,
                 }}
               >
-                <span style={{ fontSize: '0.7rem', opacity: 0.8, fontWeight: 700 }}>
+                <span
+                  style={{ fontSize: "0.7rem", opacity: 0.8, fontWeight: 700 }}
+                >
                   TAHAP {it.s}
                 </span>
-                <span style={{ fontSize: '0.82rem' }}>{it.title}</span>
+                <span style={{ fontSize: "0.82rem" }}>{it.title}</span>
               </button>
             ))}
           </div>
 
           <form
             onSubmit={(e) => {
-              e.preventDefault()
-              if (step < 4) goNext()
-              else submit()
+              e.preventDefault();
+              if (step < 4) goNext();
+              else submit();
             }}
             noValidate
           >
             {/* 1. DATA DIRI MAHASANTRI + INPUTAN NIM */}
             {step === 1 && (
               <div>
-                <div style={{ marginBottom: '1rem' }}>
-                  <h3 style={{ margin: 0, color: '#135438', fontSize: '1.15rem' }}>
+                <div style={{ marginBottom: "1rem" }}>
+                  <h3
+                    style={{ margin: 0, color: "#135438", fontSize: "1.15rem" }}
+                  >
                     1. Data Diri Calon Mahasantri
                   </h3>
-                  <small style={{ color: '#557264' }}>
-                    Pastikan nama dan nomor identitas kependudukan sesuai dengan KTP / Kartu Keluarga
+                  <small style={{ color: "#557264" }}>
+                    Pastikan nama dan nomor identitas kependudukan sesuai dengan
+                    KTP / Kartu Keluarga
                   </small>
                 </div>
                 <div className="form-grid">
                   <Field label="NAMA LENGKAP *" error={errors.name}>
                     <input
                       value={f.name}
-                      onChange={(e) => set('name', e.target.value)}
+                      onChange={(e) => set("name", e.target.value)}
                       placeholder="Sesuai identitas resmi"
                     />
                   </Field>
-                  <Field label="NIK (16 DIGIT) *" error={errors.nik} hint="Nomor Induk Kependudukan">
+                  <Field
+                    label="NIK (16 DIGIT) *"
+                    error={errors.nik}
+                    hint="Nomor Induk Kependudukan"
+                  >
                     <input
                       value={f.nik}
                       inputMode="numeric"
                       maxLength={16}
-                      onChange={(e) => set('nik', e.target.value.replace(/\D/g, ''))}
+                      onChange={(e) =>
+                        set("nik", e.target.value.replace(/\D/g, ""))
+                      }
                       placeholder="Masukkan 16 digit NIK"
                     />
                   </Field>
@@ -548,12 +593,17 @@ export function RegisterScreen() {
                       value={f.nim}
                       inputMode="numeric"
                       maxLength={14}
-                      onChange={(e) => set('nim', e.target.value.replace(/\D/g, ''))}
+                      onChange={(e) =>
+                        set("nim", e.target.value.replace(/\D/g, ""))
+                      }
                       placeholder="Contoh: 07040123001"
                     />
                   </Field>
                   <Field label="JENIS KELAMIN *" error={errors.gender}>
-                    <select value={f.gender} onChange={(e) => set('gender', e.target.value)}>
+                    <select
+                      value={f.gender}
+                      onChange={(e) => set("gender", e.target.value)}
+                    >
                       <option value="">Pilih jenis kelamin</option>
                       <option value="Putra">Putra (Laki-laki)</option>
                       <option value="Putri">Putri (Perempuan)</option>
@@ -568,7 +618,7 @@ export function RegisterScreen() {
                       type="email"
                       value={f.email}
                       autoComplete="email"
-                      onChange={(e) => set('email', e.target.value)}
+                      onChange={(e) => set("email", e.target.value)}
                       placeholder="nama@email.com"
                     />
                   </Field>
@@ -580,13 +630,13 @@ export function RegisterScreen() {
                     <input
                       value={f.contact}
                       inputMode="tel"
-                      onChange={(e) => set('contact', e.target.value)}
+                      onChange={(e) => set("contact", e.target.value)}
                       placeholder="Contoh: 08123456789"
                     />
                   </Field>
                 </div>
-                <div className="reg-actions" style={{ marginTop: '1.5rem' }}>
-                  <Button kind="secondary" onClick={() => go('home')}>
+                <div className="reg-actions" style={{ marginTop: "1.5rem" }}>
+                  <Button kind="secondary" onClick={() => go("home")}>
                     Batal
                   </Button>
                   <Button type="button" icon="arrow" onClick={goNext}>
@@ -599,26 +649,32 @@ export function RegisterScreen() {
             {/* 2. ISI DATA ORANG TUA */}
             {step === 2 && (
               <div>
-                <div style={{ marginBottom: '1rem' }}>
-                  <h3 style={{ margin: 0, color: '#135438', fontSize: '1.15rem' }}>
+                <div style={{ marginBottom: "1rem" }}>
+                  <h3
+                    style={{ margin: 0, color: "#135438", fontSize: "1.15rem" }}
+                  >
                     2. Data Orang Tua / Wali Mahasantri
                   </h3>
-                  <small style={{ color: '#557264' }}>
-                    Informasi kontak wali untuk keperluan darurat dan pembinaan asrama
+                  <small style={{ color: "#557264" }}>
+                    Informasi kontak wali untuk keperluan darurat dan pembinaan
+                    asrama
                   </small>
                 </div>
                 <div className="form-grid">
-                  <Field label="NAMA ORANG TUA / WALI *" error={errors.parentName}>
+                  <Field
+                    label="NAMA ORANG TUA / WALI *"
+                    error={errors.parentName}
+                  >
                     <input
                       value={f.parentName}
-                      onChange={(e) => set('parentName', e.target.value)}
+                      onChange={(e) => set("parentName", e.target.value)}
                       placeholder="Nama lengkap ayah / ibu / wali"
                     />
                   </Field>
                   <Field label="PEKERJAAN ORANG TUA" error={errors.parentJob}>
                     <input
                       value={f.parentJob}
-                      onChange={(e) => set('parentJob', e.target.value)}
+                      onChange={(e) => set("parentJob", e.target.value)}
                       placeholder="Contoh: PNS / Guru / Wiraswasta"
                     />
                   </Field>
@@ -630,19 +686,19 @@ export function RegisterScreen() {
                     <input
                       value={f.parentPhone}
                       inputMode="tel"
-                      onChange={(e) => set('parentPhone', e.target.value)}
+                      onChange={(e) => set("parentPhone", e.target.value)}
                       placeholder="Contoh: 081234567890"
                     />
                   </Field>
                   <Field label="ALAMAT ASAL / DOMISILI ORANG TUA">
                     <input
                       value={f.parentAddress}
-                      onChange={(e) => set('parentAddress', e.target.value)}
+                      onChange={(e) => set("parentAddress", e.target.value)}
                       placeholder="Kota / Kabupaten tempat tinggal"
                     />
                   </Field>
                 </div>
-                <div className="reg-actions" style={{ marginTop: '1.5rem' }}>
+                <div className="reg-actions" style={{ marginTop: "1.5rem" }}>
                   <Button kind="secondary" onClick={() => setStep(1)}>
                     Kembali
                   </Button>
@@ -656,13 +712,15 @@ export function RegisterScreen() {
             {/* 3. KEMAMPUAN CALON MAHASANTRI */}
             {step === 3 && (
               <div>
-                <div style={{ marginBottom: '1rem' }}>
-                  <h3 style={{ margin: 0, color: '#135438', fontSize: '1.15rem' }}>
+                <div style={{ marginBottom: "1rem" }}>
+                  <h3
+                    style={{ margin: 0, color: "#135438", fontSize: "1.15rem" }}
+                  >
                     3. Kemampuan Calon Mahasantri
                   </h3>
-                  <small style={{ color: '#557264' }}>
-                    Pemetaan awal kemampuan bacaan dan hafalan untuk penempatan halaqah / bimbingan
-                    tahsin
+                  <small style={{ color: "#557264" }}>
+                    Pemetaan awal kemampuan bacaan dan hafalan untuk penempatan
+                    halaqah / bimbingan tahsin
                   </small>
                 </div>
                 <div className="form-grid">
@@ -672,10 +730,14 @@ export function RegisterScreen() {
                   >
                     <select
                       value={f.quranSkill}
-                      onChange={(e) => set('quranSkill', e.target.value)}
+                      onChange={(e) => set("quranSkill", e.target.value)}
                     >
-                      <option value="Lancar dengan Tajwid">Lancar dengan Tajwid (Fasih)</option>
-                      <option value="Cukup Lancar">Cukup Lancar (Perlu pemantapan makhraj)</option>
+                      <option value="Lancar dengan Tajwid">
+                        Lancar dengan Tajwid (Fasih)
+                      </option>
+                      <option value="Cukup Lancar">
+                        Cukup Lancar (Perlu pemantapan makhraj)
+                      </option>
                       <option value="Belum Lancar / Terbata-bata">
                         Belum Lancar (Perlu bimbingan dasar tahsin)
                       </option>
@@ -688,18 +750,22 @@ export function RegisterScreen() {
                   >
                     <select
                       value={f.priorHafalan}
-                      onChange={(e) => set('priorHafalan', e.target.value)}
+                      onChange={(e) => set("priorHafalan", e.target.value)}
                     >
                       <option value="Belum Ada">Belum ada hafalan</option>
-                      <option value="Juz 30 (Juz 'Amma)">Juz 30 (Juz 'Amma)</option>
+                      <option value="Juz 30 (Juz 'Amma)">
+                        Juz 30 (Juz 'Amma)
+                      </option>
                       <option value="1 - 5 Juz">1 – 5 Juz</option>
                       <option value="6 - 10 Juz">6 – 10 Juz</option>
                       <option value="11 - 20 Juz">11 – 20 Juz</option>
-                      <option value="30 Juz (Hafidz/Hafidzah)">30 Juz Lengkap (Hafidz/Hafidzah)</option>
+                      <option value="30 Juz (Hafidz/Hafidzah)">
+                        30 Juz Lengkap (Hafidz/Hafidzah)
+                      </option>
                     </select>
                   </Field>
                 </div>
-                <div className="reg-actions" style={{ marginTop: '1.5rem' }}>
+                <div className="reg-actions" style={{ marginTop: "1.5rem" }}>
                   <Button kind="secondary" onClick={() => setStep(2)}>
                     Kembali
                   </Button>
@@ -713,12 +779,15 @@ export function RegisterScreen() {
             {/* 4. KELENGKAPAN DATA & BEASISWA */}
             {step === 4 && (
               <div>
-                <div style={{ marginBottom: '1rem' }}>
-                  <h3 style={{ margin: 0, color: '#135438', fontSize: '1.15rem' }}>
+                <div style={{ marginBottom: "1rem" }}>
+                  <h3
+                    style={{ margin: 0, color: "#135438", fontSize: "1.15rem" }}
+                  >
                     4. Kelengkapan Pendaftaran &amp; Beasiswa
                   </h3>
-                  <small style={{ color: '#557264' }}>
-                    Pilihan penempatan kampus, skema pembayaran, dan jalur beasiswa
+                  <small style={{ color: "#557264" }}>
+                    Pilihan penempatan kampus, skema pembayaran, dan jalur
+                    beasiswa
                   </small>
                 </div>
 
@@ -727,7 +796,7 @@ export function RegisterScreen() {
                   <Field label="LOKASI KAMPUS TUJUAN *">
                     <select
                       value={f.campus}
-                      onChange={(e) => set('campus', e.target.value as Campus)}
+                      onChange={(e) => set("campus", e.target.value as Campus)}
                     >
                       {CAMPUSES.map((c) => (
                         <option key={c} value={c}>
@@ -741,7 +810,11 @@ export function RegisterScreen() {
                   <Field
                     label="KATEGORI PENDAFTARAN *"
                     error={errors.kind}
-                    hint={f.gender ? undefined : 'Pilih jenis kelamin terlebih dahulu'}
+                    hint={
+                      f.gender
+                        ? undefined
+                        : "Pilih jenis kelamin terlebih dahulu"
+                    }
                   >
                     <select
                       value={f.kind}
@@ -750,12 +823,15 @@ export function RegisterScreen() {
                     >
                       <option value="">Pilih kategori</option>
                       {cats.map((k) => {
-                        const l = catLeft(f.gender, k)
+                        const l = catLeft(f.gender, k);
                         return (
                           <option key={k} value={k} disabled={l <= 0}>
-                            Mahasantri {k} {l <= 0 ? '(Terkunci – kuota penuh)' : `(sisa ${l})`}
+                            Mahasantri {k}{" "}
+                            {l <= 0
+                              ? "(Terkunci – kuota penuh)"
+                              : `(sisa ${l})`}
                           </option>
-                        )
+                        );
                       })}
                     </select>
                   </Field>
@@ -765,19 +841,21 @@ export function RegisterScreen() {
                     <select
                       value={f.track}
                       onChange={(e) => {
-                        const val = e.target.value
-                        set('track', val)
-                        if (val === 'MUI Jatim') {
-                          setPayPlan('')
-                          set('hasScholarship', true)
-                          set('scholarshipName', 'Beasiswa MUI Jatim')
+                        const val = e.target.value;
+                        set("track", val);
+                        if (val === "MUI Jatim") {
+                          setPayPlan("");
+                          set("hasScholarship", true);
+                          set("scholarshipName", "Beasiswa MUI Jatim");
                         } else {
-                          if (!payPlan) setPayPlan('Lunas')
+                          if (!payPlan) setPayPlan("Lunas");
                         }
                       }}
                     >
                       <option value="Reguler">Reguler</option>
-                      <option value="MUI Jatim">Kerja Sama MUI Jatim (Kuota Khusus)</option>
+                      <option value="MUI Jatim">
+                        Kerja Sama MUI Jatim (Kuota Khusus)
+                      </option>
                     </select>
                   </Field>
 
@@ -785,27 +863,39 @@ export function RegisterScreen() {
                   <Field
                     label="SKEMA PEMBAYARAN BIAYA TINGGAL *"
                     hint={
-                      f.track === 'MUI Jatim'
-                        ? 'Terkunci: Pendaftar jalur kerja sama MUI Jatim bebas biaya tinggal (Gratis / Beasiswa Penuh).'
-                        : 'Pilihan pembayaran sekaligus atau cicilan dua kali (SRS 2.1)'
+                      f.track === "MUI Jatim"
+                        ? "Terkunci: Pendaftar jalur kerja sama MUI Jatim bebas biaya tinggal (Gratis / Beasiswa Penuh)."
+                        : "Pilihan pembayaran sekaligus atau cicilan dua kali (SRS 2.1)"
                     }
                   >
                     <select
-                      value={f.track === 'MUI Jatim' ? '' : payPlan}
-                      disabled={f.track === 'MUI Jatim'}
+                      value={f.track === "MUI Jatim" ? "" : payPlan}
+                      disabled={f.track === "MUI Jatim"}
                       style={
-                        f.track === 'MUI Jatim'
-                          ? { backgroundColor: '#f1f5f9', cursor: 'not-allowed', color: '#64748b' }
+                        f.track === "MUI Jatim"
+                          ? {
+                              backgroundColor: "#f1f5f9",
+                              cursor: "not-allowed",
+                              color: "#64748b",
+                            }
                           : undefined
                       }
-                      onChange={(e) => setPayPlan(e.target.value as 'Lunas' | 'Cicil 2×')}
+                      onChange={(e) =>
+                        setPayPlan(e.target.value as "Lunas" | "Cicil 2×")
+                      }
                     >
-                      {f.track === 'MUI Jatim' ? (
-                        <option value="">-- Bebas Biaya (Gratis Jalur Kerja Sama MUI) --</option>
+                      {f.track === "MUI Jatim" ? (
+                        <option value="">
+                          -- Bebas Biaya (Gratis Jalur Kerja Sama MUI) --
+                        </option>
                       ) : (
                         <>
-                          <option value="Lunas">Bayar Sekaligus – Rp 8.000.000 / tahun</option>
-                          <option value="Cicil 2×">Cicil 2× – Rp 5.000.000 & Rp 3.000.000</option>
+                          <option value="Lunas">
+                            Bayar Sekaligus – Rp 8.000.000 / tahun
+                          </option>
+                          <option value="Cicil 2×">
+                            Cicil 2× – Rp 5.000.000 & Rp 3.000.000
+                          </option>
                         </>
                       )}
                     </select>
@@ -814,8 +904,10 @@ export function RegisterScreen() {
                   {/* Program Beasiswa */}
                   <Field label="APAKAH PENERIMA BEASISWA?">
                     <select
-                      value={f.hasScholarship ? 'ya' : 'tidak'}
-                      onChange={(e) => set('hasScholarship', e.target.value === 'ya')}
+                      value={f.hasScholarship ? "ya" : "tidak"}
+                      onChange={(e) =>
+                        set("hasScholarship", e.target.value === "ya")
+                      }
                     >
                       <option value="tidak">Tidak (Reguler Mandiri)</option>
                       <option value="ya">Ya, Penerima Beasiswa</option>
@@ -826,33 +918,45 @@ export function RegisterScreen() {
                     <Field label="NAMA / JENIS BEASISWA">
                       <select
                         value={f.scholarshipName}
-                        onChange={(e) => set('scholarshipName', e.target.value)}
+                        onChange={(e) => set("scholarshipName", e.target.value)}
                       >
                         <option value="KIP Kuliah">KIP Kuliah</option>
-                        <option value="Beasiswa Tahfidz Al-Qur'an">Beasiswa Tahfidz Al-Qur'an</option>
-                        <option value="Beasiswa MUI Jatim">Beasiswa MUI Jatim</option>
-                        <option value="Beasiswa Prestasi / Pemda">Beasiswa Prestasi / Pemda</option>
+                        <option value="Beasiswa Tahfidz Al-Qur'an">
+                          Beasiswa Tahfidz Al-Qur'an
+                        </option>
+                        <option value="Beasiswa MUI Jatim">
+                          Beasiswa MUI Jatim
+                        </option>
+                        <option value="Beasiswa Prestasi / Pemda">
+                          Beasiswa Prestasi / Pemda
+                        </option>
                       </select>
                     </Field>
                   )}
 
                   {/* Khusus Jalur MUI */}
-                  {f.track === 'MUI Jatim' && (
+                  {f.track === "MUI Jatim" && (
                     <>
-                      <Field label="ASAL REKOMENDASI MUI *" error={errors.origin}>
+                      <Field
+                        label="ASAL REKOMENDASI MUI *"
+                        error={errors.origin}
+                      >
                         <input
                           value={f.origin}
-                          onChange={(e) => set('origin', e.target.value)}
+                          onChange={(e) => set("origin", e.target.value)}
                           placeholder="Contoh: MUI Kab. Sidoarjo / MUI Prov. Jatim"
                         />
                       </Field>
-                      <Field label="SURAT REKOMENDASI RESMI *" error={errors.letter}>
+                      <Field
+                        label="SURAT REKOMENDASI RESMI *"
+                        error={errors.letter}
+                      >
                         <input
                           type="file"
                           accept=".pdf,.jpg,.jpeg,.png"
                           onChange={(e) => {
-                            setLetter(e.target.files?.[0] ?? null)
-                            setErrors((x) => ({ ...x, letter: '' }))
+                            setLetter(e.target.files?.[0] ?? null);
+                            setErrors((x) => ({ ...x, letter: "" }));
                           }}
                         />
                       </Field>
@@ -860,30 +964,43 @@ export function RegisterScreen() {
                   )}
                 </div>
 
-                <div style={{ marginTop: '1.25rem' }}>
-                  <label className={`check ${errors.agree ? 'has-error' : ''}`}>
+                <div style={{ marginTop: "1.25rem" }}>
+                  <label className={`check ${errors.agree ? "has-error" : ""}`}>
                     <input
                       type="checkbox"
                       checked={f.agree}
-                      onChange={(e) => set('agree', e.target.checked)}
+                      onChange={(e) => set("agree", e.target.checked)}
                     />
                     <span>
-                      Saya menyatakan bahwa data yang saya isikan adalah benar, dan saya menyetujui{' '}
-                      <button type="button" className="link" onClick={() => setReqOpen(true)}>
+                      Saya menyatakan bahwa data yang saya isikan adalah benar,
+                      dan saya menyetujui{" "}
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() =>
+                          window.open("/persyaratan.pdf", "_blank")
+                        }
+                      >
                         persyaratan pendaftaran Ma'had Al-Jami'ah
                       </button>
                       .
                     </span>
                   </label>
-                  {errors.agree && <small className="field-error check-err">{errors.agree}</small>}
+                  {errors.agree && (
+                    <small className="field-error check-err">
+                      {errors.agree}
+                    </small>
+                  )}
                 </div>
 
-                <div className="reg-actions" style={{ marginTop: '1.5rem' }}>
+                <div className="reg-actions" style={{ marginTop: "1.5rem" }}>
                   <Button kind="secondary" onClick={() => setStep(3)}>
                     Kembali
                   </Button>
                   <Button type="submit" icon="arrow" disabled={sending}>
-                    {sending ? 'Mengirim Data...' : 'Kirim Pendaftaran & Terbitkan VA'}
+                    {sending
+                      ? "Mengirim Data..."
+                      : "Kirim Pendaftaran & Terbitkan VA"}
                   </Button>
                 </div>
               </div>
@@ -892,7 +1009,7 @@ export function RegisterScreen() {
         </div>
       </main>
     </PublicShell>
-  )
+  );
 }
 
 // ---------- Konfirmasi ----------
